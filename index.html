@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khảo Sát & Chọn Mức Phần Trăm (1% - 100%)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      min-height: 100vh;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      outline: none;
+      transition: background 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid var(--accent-color, #2563eb);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .progress-ring__circle {
+      transition: stroke-dashoffset 0.2s ease, stroke 0.25s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-6 text-slate-800">
+
+  <div class="w-full max-w-lg bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+    <!-- Header -->
+    <div class="bg-slate-900 text-white px-6 py-5 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight">Chọn Mức Phần Trăm</h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Chọn từ 1% đến 100% và gửi kết quả trực tuyến</p>
+      </div>
+      <span id="dbStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        Chế độ Demo
+      </span>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50/70">
+      <button id="tabSelectBtn" onclick="switchTab('select')"
+        class="py-3.5 text-sm font-semibold text-blue-600 border-b-2 border-blue-600 bg-white transition-all">
+        1. Chọn phần trăm
+      </button>
+      <button id="tabResultsBtn" onclick="switchTab('results')"
+        class="py-3.5 text-sm font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition-all flex items-center justify-center gap-2">
+        2. Kết quả tổng hợp
+        <span id="totalCountBadge" class="bg-slate-200 text-slate-700 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: SELECT PERCENTAGE -->
+    <div id="viewSelect" class="p-6 sm:p-8 space-y-6">
+      <!-- Name Input -->
+      <div>
+        <label for="userName" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+          Tên của bạn (không bắt buộc)
+        </label>
+        <input id="userName" type="text" placeholder="Ví dụ: Minh Anh (để trống = Ẩn danh)"
+          class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm transition" />
+      </div>
+
+      <!-- Circular Progress Gauge -->
+      <div class="flex flex-col items-center justify-center py-2">
+        <div class="relative w-44 h-44 flex items-center justify-center">
+          <svg class="w-full h-full" viewBox="0 0 160 160">
+            <circle cx="80" cy="80" r="68" fill="transparent" stroke="#e2e8f0" stroke-width="12" />
+            <circle id="progressRing" class="progress-ring__circle" cx="80" cy="80" r="68" fill="transparent"
+              stroke="#2563eb" stroke-width="12" stroke-linecap="round"
+              stroke-dasharray="427.256" stroke-dashoffset="213.628" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <div class="flex items-baseline">
+              <input id="percentNumberInput" type="number" min="1" max="100" value="50"
+                class="w-20 text-center text-4xl font-bold text-slate-900 bg-transparent outline-none focus:bg-slate-100 rounded-lg" />
+              <span class="text-xl font-bold text-slate-400 -ml-1">%</span>
+            </div>
+            <span id="levelLabel" class="text-xs font-semibold mt-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600">
+              Mức trung bình
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slider & +/- Controls -->
+      <div class="space-y-3">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="stepValue(-1)"
+            class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg text-slate-700 flex items-center justify-center transition">
+            −
+          </button>
+          <input id="percentSlider" type="range" min="1" max="100" value="50" class="flex-1 cursor-pointer" />
+          <button type="button" onclick="stepValue(1)"
+            class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg text-slate-700 flex items-center justify-center transition">
+            +
+          </button>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="grid grid-cols-5 gap-2 pt-1">
+          <button type="button" onclick="setPercent(1)" class="preset-btn py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">1%</button>
+          <button type="button" onclick="setPercent(25)" class="preset-btn py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">25%</button>
+          <button type="button" onclick="setPercent(50)" class="preset-btn py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">50%</button>
+          <button type="button" onclick="setPercent(75)" class="preset-btn py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">75%</button>
+          <button type="button" onclick="setPercent(100)" class="preset-btn py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">100%</button>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <div class="pt-2 space-y-2.5">
+        <button id="submitBtn" type="button" onclick="submitChoice()"
+          class="w-full py-3.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-blue-600/20 transition flex items-center justify-center gap-2">
+          <span>Gửi kết quả (50%)</span>
+        </button>
+        <button type="button" onclick="copyShareLink()"
+          class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs transition">
+          Sao chép đường link trang web
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 2: RESULTS DASHBOARD -->
+    <div id="viewResults" class="hidden p-6 sm:p-8 space-y-6">
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-3 gap-3 text-center">
+        <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3.5">
+          <div class="text-xs text-slate-500 font-medium">Lượt chọn</div>
+          <div id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5">
+          <div class="text-xs text-blue-600 font-medium">Trung bình</div>
+          <div id="statAvg" class="text-2xl font-bold text-blue-700 mt-1">0%</div>
+        </div>
+        <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-3.5">
+          <div class="text-xs text-emerald-600 font-medium">Cao / Thấp</div>
+          <div id="statMinMax" class="text-lg font-bold text-emerald-700 mt-1.5">-</div>
+        </div>
+      </div>
+
+      <!-- Distribution Bars -->
+      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 space-y-2.5">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Phân bố mức chọn</div>
+        <div class="space-y-2 text-xs">
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-slate-600">1% – 25% (Thấp)</span><span id="dist1Label" class="font-semibold">0</span></div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div id="dist1Bar" class="h-full bg-rose-500 transition-all" style="width:0%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-slate-600">26% – 50% (Trung bình)</span><span id="dist2Label" class="font-semibold">0</span></div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div id="dist2Bar" class="h-full bg-amber-500 transition-all" style="width:0%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-slate-600">51% – 75% (Khá cao)</span><span id="dist3Label" class="font-semibold">0</span></div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div id="dist3Bar" class="h-full bg-blue-500 transition-all" style="width:0%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-slate-600">76% – 100% (Rất cao)</span><span id="dist4Label" class="font-semibold">0</span></div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div id="dist4Bar" class="h-full bg-emerald-500 transition-all" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submissions List -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Danh sách đã chọn</span>
+          <button onclick="clearAllData()" class="text-xs text-rose-500 hover:underline font-medium">Xóa dữ liệu</button>
+        </div>
+        <div id="submissionsList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+          <div class="text-center py-8 text-sm text-slate-400">Chưa có dữ liệu nào. Hãy là người đầu tiên chọn!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300 z-50">
+    Đã lưu lựa chọn!
+  </div>
+
+  <!-- Firebase SDK & App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, deleteDoc, doc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // HƯỚNG DẪN KẾT NỐI LƯU TRỮ TRỰC TUYẾN CHO NHIỀU NGƯỜI (FIREBASE FIRESTORE):
+    // 1. Vào https://console.firebase.google.com/ -> Tạo Project mới (miễn phí).
+    // 2. Tạo Firestore Database (chọn chế độ Test Mode để cho phép đọc/ghi).
+    // 3. Vào Project Settings -> Thêm Web App (</>) -> Copy firebaseConfig dán vào dưới đây:
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
+    let db = null;
+    let localSubmissions = JSON.parse(localStorage.getItem("percent_poll_demo") || "[]");
+
+    const statusBadge = document.getElementById("dbStatusBadge");
+
+    if (isFirebaseConfigured) {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        statusBadge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+        statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Trực tuyến';
+
+        const q = query(collection(db, "percent_responses"), orderBy("createdAt", "desc"));
+        onSnapshot(q, (snapshot) => {
+          const items = [];
+          snapshot.forEach((docSnap) => {
+            items.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          renderResults(items);
+        });
+      } catch (err) {
+        console.error("Lỗi khởi tạo Firebase:", err);
+      }
+    } else {
+      renderResults(localSubmissions);
+    }
+
+    // UI Elements
+    const slider = document.getElementById("percentSlider");
+    const numInput = document.getElementById("percentNumberInput");
+    const ring = document.getElementById("progressRing");
+    const levelLabel = document.getElementById("levelLabel");
+    const submitBtn = document.getElementById("submitBtn");
+    const circumference = 2 * Math.PI * 68; // 427.256
+
+    function getTheme(val) {
+      if (val <= 25) return { color: "#f43f5e", bg: "#ffe4e6", text: "Mức thấp" };
+      if (val <= 50) return { color: "#f59e0b", bg: "#fef3c7", text: "Mức trung bình" };
+      if (val <= 75) return { color: "#2563eb", bg: "#dbeafe", text: "Mức khá cao" };
+      return { color: "#10b981", bg: "#d1fae5", text: "Mức rất cao" };
+    }
+
+    window.setPercent = function(rawVal) {
+      let val = parseInt(rawVal, 10);
+      if (isNaN(val)) val = 1;
+      if (val < 1) val = 1;
+      if (val > 100) val = 100;
+
+      slider.value = val;
+      numInput.value = val;
+
+      const theme = getTheme(val);
+      const offset = circumference - (val / 100) * circumference;
+      ring.style.strokeDashoffset = offset;
+      ring.style.stroke = theme.color;
+
+      slider.style.setProperty("--accent-color", theme.color);
+      slider.style.background = `linear-gradient(to right, ${theme.color} 0%, ${theme.color} ${val}%, #e2e8f0 ${val}%, #e2e8f0 100%)`;
+
+      levelLabel.textContent = theme.text;
+      levelLabel.style.backgroundColor = theme.bg;
+      levelLabel.style.color = theme.color;
+
+      submitBtn.style.backgroundColor = theme.color;
+      submitBtn.innerHTML = `<span>Gửi kết quả (${val}%)</span>`;
+    };
+
+    window.stepValue = function(delta) {
+      setPercent(parseInt(slider.value, 10) + delta);
+    };
+
+    slider.addEventListener("input", (e) => setPercent(e.target.value));
+    numInput.addEventListener("input", (e) => {
+      if (e.target.value !== "") setPercent(e.target.value);
+    });
+    numInput.addEventListener("blur", (e) => setPercent(e.target.value));
+
+    window.switchTab = function(tab) {
+      const viewSelect = document.getElementById("viewSelect");
+      const viewResults = document.getElementById("viewResults");
+      const btnSelect = document.getElementById("tabSelectBtn");
+      const btnResults = document.getElementById("tabResultsBtn");
+
+      if (tab === "select") {
+        viewSelect.classList.remove("hidden");
+        viewResults.classList.add("hidden");
+        btnSelect.className = "py-3.5 text-sm font-semibold text-blue-600 border-b-2 border-blue-600 bg-white transition-all";
+        btnResults.className = "py-3.5 text-sm font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition-all flex items-center justify-center gap-2";
+      } else {
+        viewSelect.classList.add("hidden");
+        viewResults.classList.remove("hidden");
+        btnResults.className = "py-3.5 text-sm font-semibold text-blue-600 border-b-2 border-blue-600 bg-white transition-all flex items-center justify-center gap-2";
+        btnSelect.className = "py-3.5 text-sm font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition-all";
+      }
+    };
+
+    window.submitChoice = async function() {
+      const nameInput = document.getElementById("userName");
+      const name = nameInput.value.trim() || "Ẩn danh";
+      const value = parseInt(slider.value, 10);
+      const entry = {
+        name,
+        value,
+        createdAt: Date.now()
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.classList.add("opacity-70");
+
+      try {
+        if (db) {
+          await addDoc(collection(db, "percent_responses"), entry);
+        } else {
+          localSubmissions.unshift({ id: String(Date.now()), ...entry });
+          localStorage.setItem("percent_poll_demo", JSON.stringify(localSubmissions));
+          renderResults(localSubmissions);
+        }
+        showToast(`Đã gửi lựa chọn ${value}% của ${name}!`);
+        switchTab("results");
+      } catch (err) {
+        console.error(err);
+        showToast("Lỗi khi lưu dữ liệu. Kiểm tra cấu hình Firebase!");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove("opacity-70");
+      }
+    };
+
+    window.clearAllData = async function() {
+      if (!confirm("Bạn có chắc muốn xóa toàn bộ dữ liệu kết quả?")) return;
+      if (db) {
+        const snap = await getDocs(collection(db, "percent_responses"));
+        const promises = [];
+        snap.forEach((d) => promises.push(deleteDoc(doc(db, "percent_responses", d.id))));
+        await Promise.all(promises);
+      } else {
+        localSubmissions = [];
+        localStorage.removeItem("percent_poll_demo");
+        renderResults([]);
+      }
+      showToast("Đã xóa toàn bộ dữ liệu!");
+    };
+
+    function renderResults(items) {
+      const total = items.length;
+      document.getElementById("totalCountBadge").textContent = total;
+      document.getElementById("statTotal").textContent = total;
+
+      if (total === 0) {
+        document.getElementById("statAvg").textContent = "0%";
+        document.getElementById("statMinMax").textContent = "-";
+        [1, 2, 3, 4].forEach((i) => {
+          document.getElementById(`dist${i}Label`).textContent = "0";
+          document.getElementById(`dist${i}Bar`).style.width = "0%";
+        });
+        document.getElementById("submissionsList").innerHTML =
+          '<div class="text-center py-8 text-sm text-slate-400">Chưa có dữ liệu nào. Hãy là người đầu tiên chọn!</div>';
+        return;
+      }
+
+      const values = items.map((i) => Number(i.value));
+      const sum = values.reduce((a, b) => a + b, 0);
+      const avg = (sum / total).toFixed(1);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+
+      document.getElementById("statAvg").textContent = `${avg}%`;
+      document.getElementById("statMinMax").textContent = `${max}% / ${min}%`;
+
+      const counts = [0, 0, 0, 0];
+      values.forEach((v) => {
+        if (v <= 25) counts[0]++;
+        else if (v <= 50) counts[1]++;
+        else if (v <= 75) counts[2]++;
+        else counts[3]++;
+      });
+
+      counts.forEach((c, idx) => {
+        const pct = Math.round((c / total) * 100);
+        document.getElementById(`dist${idx + 1}Label`).textContent = `${c} (${pct}%)`;
+        document.getElementById(`dist${idx + 1}Bar`).style.width = `${pct}%`;
+      });
+
+      const listEl = document.getElementById("submissionsList");
+      listEl.innerHTML = items.map((item) => {
+        const theme = getTheme(item.value);
+        const timeStr = new Date(item.createdAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+        return `
+          <div class="flex items-center justify-between bg-white border border-slate-100 rounded-xl px-3.5 py-2.5 shadow-sm">
+            <div>
+              <div class="text-sm font-semibold text-slate-800">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] text-slate-400">Lúc ${timeStr}</div>
+            </div>
+            <span class="text-sm font-bold px-3 py-1 rounded-lg" style="background:${theme.bg}; color:${theme.color}">
+              ${item.value}%
+            </span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    window.copyShareLink = function() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        showToast("Đã sao chép đường link!");
+      });
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("opacity-0");
+      setTimeout(() => toast.classList.add("opacity-0"), 2500);
+    }
+
+    // Initialize default 50%
+    setPercent(50);
+  </script>
+</body>
+</html>
